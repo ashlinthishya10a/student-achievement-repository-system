@@ -274,6 +274,54 @@ router.post('/admin/change-password', authMiddleware('admin'), async (req, res) 
   res.json({ message: 'Password updated successfully' });
 });
 
+// UPDATE ADMIN EMAIL
+router.put('/admin/update-email', authMiddleware('admin'), async (req, res) => {
+  try {
+    const { newEmail } = req.body;
+
+    // Validate email
+    if (!newEmail || typeof newEmail !== 'string') {
+      return res.status(400).json({ success: false, error: 'Email is required' });
+    }
+
+    const trimmedEmail = newEmail.trim().toLowerCase();
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return res.status(400).json({ success: false, error: 'Invalid email format' });
+    }
+
+    // Check if email already exists
+    const existingAdmin = await Admin.findOne({ email: trimmedEmail });
+    if (existingAdmin && existingAdmin._id.toString() !== req.user.id) {
+      return res.status(400).json({ success: false, error: 'Email already in use' });
+    }
+
+    // Update email
+    const admin = await Admin.findByIdAndUpdate(
+      req.user.id,
+      { email: trimmedEmail },
+      { new: true }
+    ).select('-password -__v');
+
+    if (!admin) {
+      return res.status(404).json({ success: false, error: 'Admin not found' });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'Email updated successfully', 
+      admin 
+    });
+
+  } catch (err) {
+    console.error('Admin email update error:', err);
+    res.status(500).json({ success: false, error: 'Failed to update email' });
+  }
+});
+
+
 router.post('/register/students-bulk', authMiddleware('admin'), upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
@@ -519,6 +567,54 @@ router.put('/student/cgpa', authMiddleware('student'), async (req, res) => {
     res.status(500).json({ error: 'Failed to update CGPA' });
   }
 });
+
+// UPDATE EMAIL
+router.put('/student/update-email', authMiddleware('student'), async (req, res) => {
+  try {
+    const { newEmail } = req.body;
+
+    // Validate email
+    if (!newEmail || typeof newEmail !== 'string') {
+      return res.status(400).json({ success: false, error: 'Email is required' });
+    }
+
+    const trimmedEmail = newEmail.trim().toLowerCase();
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return res.status(400).json({ success: false, error: 'Invalid email format' });
+    }
+
+    // Check if email already exists
+    const existingStudent = await Student.findOne({ email: trimmedEmail });
+    if (existingStudent && existingStudent._id.toString() !== req.user.id) {
+      return res.status(400).json({ success: false, error: 'Email already in use' });
+    }
+
+    // Update email
+    const student = await Student.findByIdAndUpdate(
+      req.user.id,
+      { email: trimmedEmail },
+      { new: true }
+    ).select('-password -__v');
+
+    if (!student) {
+      return res.status(404).json({ success: false, error: 'Student not found' });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'Email updated successfully', 
+      student 
+    });
+
+  } catch (err) {
+    console.error('Email update error:', err);
+    res.status(500).json({ success: false, error: 'Failed to update email' });
+  }
+});
+
 router.get('/students/documents/zip', authMiddleware('admin'), async (req, res) => {
   try {
     const {

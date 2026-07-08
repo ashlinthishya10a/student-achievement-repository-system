@@ -40,7 +40,8 @@ const StudentDetail = () => {
 
   const handleDownloadPDF = async () => {
     try {
-      const response = await fetch(`/api/students/${student._id}/report`, {
+      ///api/students/${student._id}/report [ORIGINAL URL]
+      const response = await fetch(`http://localhost:3000/api/students/${student._id}/report`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -67,7 +68,8 @@ const StudentDetail = () => {
         alert('Please select at least one category');
         return;
       }
-      const response = await fetch(`/api/students/${student._id}/selective-report`, {
+      ///api/students/${student._id}/selective-report [ORIGINAL URL DEPLOYED]
+      const response = await fetch(`http://localhost:3000/api/students/${student._id}/selective-report`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`,
@@ -133,8 +135,9 @@ const StudentDetail = () => {
                     <div className="text-sm text-gray-700">{a.description || 'No description'}</div>
                     <div className="text-sm text-gray-500">{a.shortDescription || 'No short description'}</div>
                     {a.file && (
-                      <a
-                        href={`http://10.5.12.1:3000/file/${a._id}`}
+                      <a 
+                      //http://10.5.12.1:3000/  [ORIGINAL URL]
+                        href={`http://localhost:3000/file/${a._id}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-500 underline text-sm"

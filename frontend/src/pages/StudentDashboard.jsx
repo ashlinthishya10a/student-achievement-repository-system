@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import { useNavigate } from 'react-router-dom';
+import ResumeBuilderModal from "../components/ResumeBuilderModal";
+import AIChatbot from "../components/AIChatbot";
 
 const studentRepoTiles = [
   "Internships",
@@ -12,10 +14,13 @@ const studentRepoTiles = [
   "Participation",
   "Extra-Curricular Activities",
 ];
-
-const BACKEND_URL = "http://10.5.12.1:3000";
+//http://10.5.12.1:3000  [ORIGINAL URL]
+const BACKEND_URL = "http://localhost:3000";
 
 function StudentDashboard() {
+  const [showEditEmailModal, setShowEditEmailModal] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const [activeSection, setActiveSection] = useState("Student Repository");
   const [activeTile, setActiveTile] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -35,6 +40,7 @@ function StudentDashboard() {
   const [profilePhoto, setProfilePhoto] = useState(null);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [updateCgpaModal, setUpdateCgpaModal] = useState(false);
+  const [showResumeBuilder, setShowResumeBuilder] = useState(false);
   const navigate = useNavigate();
 
 
@@ -102,6 +108,12 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
             email: profileData.student.email,
             rollNumber: profileData.student.rollNumber,
             cgpa: profileData.student.cgpa,
+            batch: profileData.student.batch,
+            yearOfStudy: profileData.student.yearOfStudy,
+            startOfStudy: profileData.student.startOfStudy,
+            endOfStudy: profileData.student.endOfStudy,
+            hasInterned: profileData.student.hasInterned,
+            isPlaced: profileData.student.isPlaced,
             profilePhoto: profileData.student.profilePhoto
           });
           setCgpa(profileData.student.cgpa || '');
@@ -483,6 +495,57 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
     }
   };
 
+const handleEditEmail = async (e) => {
+  e.preventDefault();
+
+  // Validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(newEmail)) {
+    setEmailError('Invalid email format');
+    return;
+  }
+
+  if (newEmail === userInfo?.email) {
+    setEmailError('New email is same as current email');
+    return;
+  }
+
+  setIsLoading(true);
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/student/update-email`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: JSON.stringify({ newEmail })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to update email');
+    }
+
+    // Update user info
+    setUserInfo(prev => ({
+      ...prev,
+      email: data.student.email
+    }));
+
+    alert('Email updated successfully!');
+    setShowEditEmailModal(false);
+    setNewEmail('');
+    setEmailError('');
+
+  } catch (err) {
+    setEmailError(err.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+
   const handleChangePassword = async (e) => {
     e.preventDefault();
     
@@ -565,6 +628,17 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
           </button>
 
           <button
+  onClick={() => {
+      setNewEmail(userInfo?.email || '');
+      setEmailError('');
+      setShowEditEmailModal(true);
+      setShowProfileDropdown(false);
+    }}
+  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+  Edit Email
+</button>
+
+          <button
           onClick={() => {
               setUpdateCgpaModal(true);
               setShowProfileDropdown(false);
@@ -642,7 +716,7 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
 </div>
     </div>
             </div>
-            <div className="flex justify-end absolute right-4 bottom-1 mb-4 gap-2">
+            <div className="flex flex-wrap justify-end absolute right-4 bottom-1 mb-4 gap-2 max-w-[calc(100%-2rem)]">
               <button
                 onClick={() => setShowReportModal(true)}
                 className="bg-violet-600 text-white px-4 py-2 rounded hover:bg-violet-700 transition"
@@ -655,7 +729,17 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
                 >
                 Generate Full Report
               </button>
+              <button
+                onClick={() => setShowResumeBuilder(true)}
+                className="bg-emerald-600 text-white px-4 py-2 rounded hover:bg-emerald-700 transition"
+              >
+                Edit Resume
+              </button>
+            
               
+            </div>
+            <div>
+              <AIChatbot />
             </div>
           </>
         )}
@@ -813,6 +897,14 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
           </div>
         )}
 
+        <ResumeBuilderModal
+          open={showResumeBuilder}
+          onClose={() => setShowResumeBuilder(false)}
+          userInfo={userInfo}
+          cgpa={cgpa}
+          uploads={uploads}
+        />
+
         {/* Profile Settings Modal */}
         {showProfileModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
@@ -953,7 +1045,84 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
               </div>
             </div>
           </div>
+          
         )}
+
+        {/* Edit Email Modal */}
+{showEditEmailModal && (
+  <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div className="bg-white p-6 rounded-lg max-w-md w-full">
+      <h2 className="text-xl font-semibold mb-4">Edit Email</h2>
+      
+      <div className="space-y-4">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="relative">
+            <div className="w-20 h-20 rounded-full overflow-hidden bg-gray-300 flex items-center justify-center">
+              <span className="text-2xl font-medium">
+                {userInfo?.name?.charAt(0).toUpperCase() || 'U'}
+              </span>
+            </div>
+          </div>
+          <div>
+            <h3 className="text-lg font-medium">{userInfo?.name}</h3>
+            <p className="text-gray-600">Roll No: {userInfo?.rollNumber}</p>
+          </div>
+        </div>
+
+        {emailError && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+            {emailError}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Current Email</label>
+          <input
+            type="email"
+            value={userInfo?.email || ''}
+            disabled
+            className="w-full p-2 border rounded bg-gray-100 cursor-not-allowed"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">New Email</label>
+          <input
+            type="email"
+            value={newEmail}
+            onChange={(e) => {
+              setNewEmail(e.target.value);
+              setEmailError('');
+            }}
+            placeholder="Enter new email"
+            className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+        </div>
+      </div>
+
+      <div className="mt-6 flex justify-end gap-2">
+        <button
+          onClick={() => {
+            setShowEditEmailModal(false);
+            setNewEmail('');
+            setEmailError('');
+          }}
+          className="bg-gray-300 px-4 py-2 rounded hover:bg-gray-400 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleEditEmail}
+          disabled={isLoading}
+          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors disabled:opacity-50"
+        >
+          {isLoading ? 'Updating...' : 'Update Email'}
+        </button>
+        
+      </div>
+    </div>
+  </div>
+)}
 
         {/* Upload/Edit Modal */}
         {showForm && (
@@ -1075,8 +1244,9 @@ pointer.style.borderRight = "6px solid #2563eb"; // blue-600
             </form>
           </div>
         )}
+        <AIChatbot />
       </div>
-    </div>
+    </div>  
   );
 }
 

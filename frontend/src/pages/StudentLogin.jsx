@@ -15,26 +15,50 @@ const StudentLogin = () => {
   const [message, setMessage] = useState('');
   const navigate = useNavigate();
 
+  //ORIGINAL DEPLOYED CODE
+  // const handleLogin = async (e) => {
+  //   e.preventDefault();
+  //   setError('');
+  //   try {
+  //     //http://10.5.12.1:3000/api/login/student  [ORIGINAL URL (DEPLOYMEMT LINK)]
+  //     const res = await axios.post(`http://localhost:3000/api/login/student`, { email, password });
+  //     localStorage.setItem('token', res.data.token);
+  //     localStorage.setItem('role', 'student');
+  //     localStorage.setItem('userName', res.data.user?.name || 'Student');
+  //     localStorage.setItem('studentId', res.data.user?._id || res.data.user?.id);
+  //     navigate('/student');
+  //   } catch (err) {
+  //     setError(err.response?.data?.error || 'Login failed');
+  //   }
+  // };
   const handleLogin = async (e) => {
-    e.preventDefault();
-    setError('');
-    try {
-      const res = await axios.post(`http://10.5.12.1:3000/api/login/student`, { email, password });
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('role', 'student');
-      localStorage.setItem('userName', res.data.user?.name || 'Student');
-      localStorage.setItem('studentId', res.data.user?._id || res.data.user?.id);
-      navigate('/student');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Login failed');
-    }
-  };
+  e.preventDefault();
+  setError('');
+  try {
+    // 1. Hit your local backend API
+    const res = await axios.post(`http://localhost:3000/api/login/student`, { email, password });
+    
+    // 2. Save the electronic token badge
+    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('role', 'student');
+    
+    // 3. FIXED: Changed res.data.user to res.data.student to match your exact backend payload
+    localStorage.setItem('userName', res.data.student?.name || 'Student');
+    localStorage.setItem('studentId', res.data.student?._id);
+    
+    // 4. Send the student into their dashboard workspace
+    navigate('/student');
+  } catch (err) {
+    setError(err.response?.data?.error || 'Login failed');
+  }
+};
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/student/forgot-password`, { registerNo });
+      //http://10.5.12.1:3000/api/student/forgot-password  [ORIGINAL URL]
+      await axios.post(`http://localhost:3000/api/student/forgot-password`, { registerNo });
       setStep('verify');
       setMessage('OTP sent to your registered email');
     } catch (err) {
@@ -46,7 +70,8 @@ const StudentLogin = () => {
     e.preventDefault();
     setError('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/student/verify-otp`, { registerNo, otp });
+      //http://10.5.12.1:3000/api/student/verify-otp  [ORIGINAL URL]
+      await axios.post(`http://localhost:3000/api/student/verify-otp`, { registerNo, otp });
       setStep('reset');
       setMessage('OTP verified. Please set your new password');
     } catch (err) {
@@ -58,7 +83,8 @@ const StudentLogin = () => {
     e.preventDefault();
     setError('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/student/reset-password`, { registerNo, newPassword });
+      //http://10.5.12.1:3000/api/student/reset-password  [ORIGINAL URL]
+      await axios.post(`http://localhost:3000/api/student/reset-password`, { registerNo, newPassword });
       setStep('login');
       setMessage('Password reset successful! Please log in.');
       setError('');

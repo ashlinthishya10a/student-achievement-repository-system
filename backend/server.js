@@ -1,4 +1,4 @@
-
+require("dotenv").config();
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
@@ -315,7 +315,5 @@ app.put('/api/student/cgpa', authMiddleware('student'), async (req, res) => {
 
 // Start server
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
-
-
-
 app.use('/api', require('./routes/studentRoutes'));
+app.use('/api', require('./routes/chatRoutes'));

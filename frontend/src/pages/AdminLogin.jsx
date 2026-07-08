@@ -16,20 +16,43 @@ const AdminLogin = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  //ORIGINAL DEPLOYED CODE
+  // const handleLogin = async (e) => {
+  //   e.preventDefault();
+  //   setError('');
+  //   try {
+  //     //http://10.5.12.1:3000/api/login/admin [ORIGINAL URL] paste it inside axios.post('[ORIGINAL URL]',{email,password})
+  //     //for 'testing use: http://localhost:3000/api/login/admin'  OR  '/api/login/admin'
+
+  //     const res = await axios.post('http://localhost:3000/api/login/admin', { email, password });
+  //     localStorage.setItem('token', res.data.token);
+  //     localStorage.setItem('role', 'admin');
+  //     localStorage.setItem('userName', res.data.user?.name || 'Admin');
+  //     localStorage.setItem('adminId', res.data.user?._id || res.data.user?.id);
+  //     navigate('/admin');
+  //   } catch (err) {
+  //     setError(err.response?.data?.error || 'Login failed');
+  //   }
+  // };
   const handleLogin = async (e) => {
-    e.preventDefault();
-    setError('');
-    try {
-      const res = await axios.post('http://10.5.12.1:3000/api/login/admin', { email, password });
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('role', 'admin');
-      localStorage.setItem('userName', res.data.user?.name || 'Admin');
-      localStorage.setItem('adminId', res.data.user?._id || res.data.user?.id);
-      navigate('/admin');
-    } catch (err) {
-      setError(err.response?.data?.error || 'Login failed');
-    }
-  };
+  e.preventDefault();
+  setError('');
+  try {
+    const res = await axios.post('http://localhost:3000/api/login/admin', { email, password });
+    
+    // Save token and role
+    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('role', 'admin');
+    
+    // FIX: Changed res.data.user to res.data.admin to match your backend payload architecture
+    localStorage.setItem('userName', res.data.admin?.name || 'Admin');
+    localStorage.setItem('adminId', res.data.admin?._id);
+    
+    navigate('/admin');
+  } catch (err) {
+    setError(err.response?.data?.error || 'Login failed');
+  }
+};
 /*
 const sendOtp = async (e) => {
   e.preventDefault();
@@ -72,7 +95,8 @@ const sendOtp = async () => {
     setError('');
     setMessage('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/admin/forgot-password`, { email });
+      //http://10.5.12.1:3000/api/admin/forgot-password [ORIGINAL]
+      await axios.post(`http://localhost:3000/api/admin/forgot-password`, { email });
       setStep('verify');
       setMessage('OTP sent to your registered email');
     } catch (err) {
@@ -84,7 +108,8 @@ const sendOtp = async () => {
     setError('');
     setMessage('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/admin/verify-otp`, { email, otp });
+      //http://10.5.12.1:3000/api/admin/verify-otp [ORIGINAL URL]
+      await axios.post(`http://localhost:3000/api/admin/verify-otp`, { email, otp });
       setStep('reset');
       setMessage('OTP verified. Please set your new password');
     } catch (err) {
@@ -96,7 +121,8 @@ const sendOtp = async () => {
     setError('');
     setMessage('');
     try {
-      await axios.post(`http://10.5.12.1:3000/api/admin/reset-password`, { email, newPassword });
+      //http://10.5.12.1:3000/api/admin/reset-password [ORIGINAL URL]
+      await axios.post(`http://localhost:3000/api/admin/reset-password`, { email, newPassword });
       setStep('login');
       setMessage('Password reset successful! Please log in.');
     } catch (err) {

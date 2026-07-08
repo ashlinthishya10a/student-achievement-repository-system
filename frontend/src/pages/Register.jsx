@@ -67,7 +67,8 @@ const payload = {
 };
 
     try {
-      await axios.post('/api/register/student', payload, {
+      ///api/register/student [ORIGINAL URL]
+      await axios.post('http://localhost:3000/api/register/student', payload, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 
@@ -92,7 +93,8 @@ const payload = {
     };
 
     try {
-      await axios.post('/api/register/admin', payload, {
+      // /api/register/admin [ORIGINAL DEPLOYED URL]
+      await axios.post('http://localhost:3000/api/register/admin', payload, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 
@@ -111,7 +113,8 @@ const payload = {
       const formData = new FormData();
       formData.append('file', file);
 
-      await axios.post('/api/register/students-bulk', formData, {
+      // /api/register/students-bulk [ORIGINAL URL]
+      await axios.post('http://localhost:3000/api/register/students-bulk', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: `Bearer ${localStorage.getItem('token')}`
@@ -216,7 +219,7 @@ const payload = {
 
     {/* Download Template Button */}
     <a
-      href="/bulk_students_sample.xlsx" // make sure this file exists in public/
+      href="/bulk_student_sample.xlsx" // make sure this file exists in public/
       download
       className="w-full block text-center bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
     >

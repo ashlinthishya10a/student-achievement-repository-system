@@ -26,6 +26,12 @@ const AdminDashboard = () => {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  // Edit Email Modal State
+const [showEditEmailModal, setShowEditEmailModal] = useState(false);
+const [newAdminEmail, setNewAdminEmail] = useState('');
+const [emailError, setEmailError] = useState('');
+const [adminEmail, setAdminEmail] = useState('');
+
   const formatDate = (dateStr) => {
   if (!dateStr) return '-';
   const d = new Date(dateStr);
@@ -169,6 +175,21 @@ useEffect(() => {
 
   useEffect(() => {
     fetchStudents();
+
+    // Fetch admin email on mount
+  const fetchAdminEmail = async () => {
+    try {
+      const response = await api.get('/api/admin/profile');
+      if (response.data.admin?.email) {
+        setAdminEmail(response.data.admin.email);
+      }
+    } catch (err) {
+      console.error('Failed to fetch admin email:', err);
+    }
+  };
+  
+  fetchAdminEmail();
+
   }, []);
 
   const handleInputChange = (e) => {
@@ -190,7 +211,8 @@ useEffect(() => {
       const queryParams = new URLSearchParams(buildParams()).toString();
       const token = localStorage.getItem('token');
 
-      fetch(`/api/students/documents/zip?${queryParams}`, {
+      // /api/students/documents/zip?${queryParams} [ORIGINAL DEPLOYED]
+      fetch(`http://localhost:3000/api/students/documents/zip?${queryParams}`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`
@@ -222,8 +244,9 @@ useEffect(() => {
     }).toString();
 
     const token = localStorage.getItem('token');
-
-    fetch(`/api/students/report/excel?${queryParams}`, {
+    
+    // /api/students/report/excel?${queryParams} [ORIGINAL DEPLOYED VERSION]
+    fetch(`http://localhost:3000/api/students/report/excel?${queryParams}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`
@@ -288,6 +311,42 @@ useEffect(() => {
     }
   };
 
+// Edit Email Handler
+const handleEditEmail = async (e) => {
+  e.preventDefault();
+  setEmailError('');
+
+  // Email validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(newAdminEmail)) {
+    setEmailError('Invalid email format');
+    return;
+  }
+
+  if (newAdminEmail === adminEmail) {
+    setEmailError('New email is same as current email');
+    return;
+  }
+
+  setPasswordLoading(true);
+  try {
+    const response = await api.put('/admin/update-email', {
+      newEmail: newAdminEmail
+    });
+
+    alert('Email updated successfully!');
+    setAdminEmail(newAdminEmail);
+    setShowEditEmailModal(false);
+    setNewAdminEmail('');
+    setEmailError('');
+  } catch (err) {
+    setEmailError(err.response?.data?.error || 'Failed to update email');
+  } finally {
+    setPasswordLoading(false);
+  }
+};
+
+
   return (
      <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white flex flex-col relative overflow-hidden">
     <div className="p-8">
@@ -329,6 +388,18 @@ useEffect(() => {
     >
       Change Password
     </button>
+    
+    <button
+      onClick={() => {
+        setNewAdminEmail(adminEmail);
+        setEmailError('');
+        setShowEditEmailModal(true);
+      }}
+      className="bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-600"
+    >
+      Edit Email
+    </button>
+
     <button
       onClick={() => navigate('/register')}
       className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600"
@@ -691,8 +762,91 @@ useEffect(() => {
           </div>
         </div>
       )}
+
+    {/* Edit Email Modal */}
+      {showEditEmailModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-96 max-w-md">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Edit Email</h2>
+              <button
+                onClick={() => {
+                  setShowEditEmailModal(false);
+                  setNewAdminEmail('');
+                  setEmailError('');
+                }}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <form onSubmit={handleEditEmail}>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Current Email
+                </label>
+                <input
+                  type="email"
+                  value={adminEmail}
+                  disabled
+                  className="w-full p-2 border border-gray-300 rounded bg-gray-100 cursor-not-allowed"
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  New Email
+                </label>
+                <input
+                  type="email"
+                  value={newAdminEmail}
+                  onChange={(e) => {
+                    setNewAdminEmail(e.target.value);
+                    setEmailError('');
+                  }}
+                  placeholder="Enter new email"
+                  className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              
+              {emailError && (
+                <div className="mb-4 p-2 bg-red-100 border border-red-400 text-red-700 rounded">
+                  {emailError}
+                </div>
+              )}
+              
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={passwordLoading}
+                  className="flex-1 bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 disabled:opacity-50"
+                >
+                  {passwordLoading ? 'Updating...' : 'Update Email'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditEmailModal(false);
+                    setNewAdminEmail('');
+                    setEmailError('');
+                  }}
+                  className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded hover:bg-gray-400"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
+
+
+
 
 export default AdminDashboard;
